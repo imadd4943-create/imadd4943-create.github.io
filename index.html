@@ -152,7 +152,7 @@
 
       <div class="px-3 py-2 bg-white border-t border-slate-100 flex flex-wrap gap-1.5">
         <button type="button" onclick="sendBotQuick('الأسعار والخدمات')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 text-[11px] font-bold hover:bg-brand-100 transition">الأسعار والخدمات</button>
-        <button type="button" onclick="sendBotQuick('طرق الدفع')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 text-[11px] font-bold hover:bg-brand-100 transition">طرق الدفع</button>
+        <button type="button" onclick="sendBotQuick('طريقة الدفع')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 text-[11px] font-bold hover:bg-brand-100 transition">الدفع بـ Pi</button>
         <button type="button" onclick="sendBotQuick('كيف أتتبع طلبي؟')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 text-[11px] font-bold hover:bg-brand-100 transition">تتبع طلب</button>
       </div>
 
@@ -488,8 +488,8 @@
         a: 'تُحفظ جميع الوثائق الحساسة (الهوية، السير الذاتية، الشهادات، والملفات الإدارية) في مجلدات مؤمّنة ومعزولة، ويتم حذفها نهائياً بعد 15 يوماً من تسليم الطلب—كما يحق لك طلب الحذف الفوري بعد الاستلام دون مشاركتها مع أي طرف ثالث.'
       },
       {
-        q: 'ما هي شروط وطرق الدفع المتاحة؟',
-        a: 'الخدمات السريعة (أقل من 24 ساعة) تُسدّد 100% مسبقاً، والمشاريع التجارية والتقنية تعتمد 50% عربون عند البدء و50% عند جاهزية التسليم. نقبل بريدي موب (BaridiMob)، البطاقة الذهبية/CIB، Pi Network (π)، وWise/Paysera/USDT.'
+        q: 'ما هي شروط وطريقة الدفع المتاحة؟',
+        a: 'الدفع داخل التطبيق يتم حصرياً وفورياً عبر عملة Pi Network (π). الخدمات السريعة (أقل من 24 ساعة) تُسدّد 100% مسبقاً، والمشاريع التجارية والتقنية تعتمد 50% عربون عند البدء و50% عند جاهزية التسليم.'
       }
     ];
 
@@ -565,11 +565,8 @@
 
     // إعدادات Cloudflare Worker API (يمكن تعديلها هنا أو من لوحة الإدارة)
     const DEFAULT_CLOUD_CONFIG = {
-      workerUrl: 'https://khadamat-api.imadd4943.workers.dev',
-      whatsapp: '',
-      baridimob: '',
-      wisePaysera: '',
-      usdtWallet: ''
+      workerUrl: 'https://khadamat-api.pro-web3.workers.dev',
+      whatsapp: ''
     };
 
     const REVIEWS_KEY = 'khadamat_reviews_v1';
@@ -590,7 +587,13 @@
     function loadCloudConfig() {
       try {
         const saved = localStorage.getItem('emad_cf_config');
-        return saved ? { ...DEFAULT_CLOUD_CONFIG, ...JSON.parse(saved) } : { ...DEFAULT_CLOUD_CONFIG };
+        if (!saved) return { ...DEFAULT_CLOUD_CONFIG };
+        const parsed = JSON.parse(saved);
+        return {
+          ...DEFAULT_CLOUD_CONFIG,
+          ...parsed,
+          workerUrl: (parsed.workerUrl && !parsed.workerUrl.includes('imadd4943.workers.dev')) ? parsed.workerUrl : DEFAULT_CLOUD_CONFIG.workerUrl
+        };
       } catch (e) {
         return { ...DEFAULT_CLOUD_CONFIG };
       }
@@ -659,10 +662,7 @@
       { id: 'special',  label: 'ذوو الاحتياجات الخاصة', pct: 80, desc: 'خصم تضامني خاص 80%' }
     ];
     const PAYMENT_METHODS = [
-      { id: 'pi', label: 'Pi Network (π)', desc: 'دفع فوري بالعملة الرقمية' },
-      { id: 'baridimob', label: 'بريدي موب / CCP', desc: 'تحويل محلي بالدينار دج' },
-      { id: 'wise_paysera', label: 'Wise / Paysera', desc: 'تحويل دولي EUR / USD' },
-      { id: 'usdt', label: 'USDT / Binance Pay', desc: 'دفع رقمي بالعملات المستقرة' }
+      { id: 'pi', label: 'Pi Network (π)', desc: 'طريقة الدفع الحصرية والفورية داخل التطبيق' }
     ];
 
     const state = {
@@ -1169,14 +1169,16 @@
                   </div>
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1.5">طريقة الدفع الرقمي المفضلة</label>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    ${PAYMENT_METHODS.map(pm => `
-                      <button type="button" onclick="state.orderForm.paymentMethod='${pm.id}'; render();" class="text-right p-3 rounded-xl border transition ${state.orderForm.paymentMethod === pm.id ? 'border-brand-600 bg-brand-50' : 'border-slate-200 bg-white hover:bg-slate-50'}">
-                        <div class="text-xs font-extrabold text-slate-900">${pm.label}</div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">${pm.desc}</div>
-                      </button>
-                    `).join('')}
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">طريقة الدفع</label>
+                  <div class="text-right p-3.5 rounded-xl border border-amber-300 bg-amber-50/70 flex items-center justify-between gap-3">
+                    <div>
+                      <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                        <i data-lucide="coins" class="w-4 h-4 text-amber-600"></i>
+                        <span>Pi Network (π)</span>
+                      </div>
+                      <div class="text-[11px] text-slate-600 mt-0.5">دفع حصري وفوري عبر شبكة Pi (1 π ≈ 250 دج)</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-amber-500 text-white text-[10px] font-bold whitespace-nowrap">معتمد</span>
                   </div>
                 </div>
               </div>
@@ -1264,7 +1266,7 @@
         price: quote.price,
         days: quote.days,
         files: state.orderForm.files.length ? [...state.orderForm.files] : ['بدون مرفقات'],
-        notes: ((state.orderForm.notes.trim() ? state.orderForm.notes.trim() + ' | ' : '') + 'الخصم: ' + quote.discount.label + ' (-' + quote.discount.pct + '%) | الدفع: ' + (PAYMENT_METHODS.find(m => m.id === state.orderForm.paymentMethod)?.label || 'Pi') + ' (' + state.currency + ')'),
+        notes: ((state.orderForm.notes.trim() ? state.orderForm.notes.trim() + ' | ' : '') + 'الخصم: ' + quote.discount.label + ' (-' + quote.discount.pct + '%) | الدفع: Pi Network (π) (' + state.currency + ')'),
         status: 'جديد',
         createdAt: new Date().toISOString().slice(0, 10)
       };
@@ -1318,30 +1320,13 @@
             <div><span class="font-bold">الباقة:</span> ${newOrder.packageLabel}</div>
             <div><span class="font-bold">التكلفة:</span> ${formatDZD(newOrder.price)} • <span class="font-bold">المدة:</span> ${newOrder.days} يوم</div>
             <div><span class="font-bold">المعادل الرقمي:</span> ${convertCurrency(newOrder.price, 'USD')} • ${convertCurrency(newOrder.price, 'EUR')} • ${convertCurrency(newOrder.price, 'PI')}</div>
-            <div><span class="font-bold">طريقة الدفع:</span> ${PAYMENT_METHODS.find(m => m.id === state.orderForm.paymentMethod)?.label || 'Pi Network'}</div>
-            <div class="p-3 rounded-xl bg-brand-50 border border-brand-200 text-brand-900 space-y-1.5">
+            <div><span class="font-bold">طريقة الدفع:</span> Pi Network (π)</div>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-1.5">
               <div class="font-extrabold flex items-center gap-1.5">
-                <i data-lucide="wallet" class="w-4 h-4 text-brand-700"></i>
-                <span>بيانات الدفع المدمجة للطلب (${newId})</span>
+                <i data-lucide="coins" class="w-4 h-4 text-amber-600"></i>
+                <span>الدفع عبر Pi Network للطلب (${newId})</span>
               </div>
-              ${(() => {
-                const cfg = loadCloudConfig();
-                const pm = state.orderForm.paymentMethod;
-                if (pm === 'pi') {
-                  return `<div>المبلغ المطلوب: <b>${convertCurrency(newOrder.price, 'PI')}</b> • اضغط زر الدفع بـ Pi بالأسفل لإتمام العملية فوراً.</div>`;
-                }
-                if (pm === 'baridimob') {
-                  return `<div>المبلغ: <b>${formatDZD(newOrder.price)}</b> • بريدي موب / RIP: <span class="font-mono font-bold select-all">${cfg.baridimob || 'يُضبط من لوحة الإدارة أو يُرسل عند المراجعة'}</span></div>`;
-                }
-                if (pm === 'wise_paysera') {
-                  return `<div>المبلغ: <b>${convertCurrency(newOrder.price, 'EUR')}</b> (${convertCurrency(newOrder.price, 'USD')}) • Wise / Paysera: <span class="font-mono font-bold select-all">${cfg.wisePaysera || 'يُضبط من لوحة الإدارة أو يُرسل عند المراجعة'}</span></div>`;
-                }
-                if (pm === 'usdt') {
-                  return `<div>المبلغ: <b>${convertCurrency(newOrder.price, 'USD')} USDT</b> • المحفظة / Binance Pay: <span class="font-mono font-bold select-all">${cfg.usdtWallet || 'يُضبط من لوحة الإدارة أو يُرسل عند المراجعة'}</span></div>`;
-                }
-                return '';
-              })()}
-              <div class="text-[11px] text-brand-700">ملاحظة: أرفق رقم الطلب <b>${newId}</b> في خانة المرجع عند التحويل.</div>
+              <div>المبلغ المطلوب: <b>${convertCurrency(newOrder.price, 'PI')}</b> • اضغط زر الدفع بـ Pi بالأسفل لإتمام العملية فوراً.</div>
             </div>
           </div>
           <button onclick="payOrderWithPi('${newId}', ${newOrder.price}, '${newOrder.serviceTitle.replace(/'/g, '')}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition flex items-center justify-center gap-2">
@@ -1680,15 +1665,10 @@
               <input id="new-admin-pin" type="password" minlength="4" placeholder="تغيير رمز مرور الإدارة (الافتراضي: 2026)" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-brand-600" />
               <button type="submit" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition whitespace-nowrap">تحديث رمز المرور</button>
             </form>
-            <form onsubmit="savePaymentSettings(event)" class="pt-3 border-t border-slate-100 space-y-2.5">
-              <div class="text-xs font-extrabold text-slate-800">بيانات الدفع الرقمي (تظهر للعملاء عند تأكيد الطلب)</div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <input id="cfg-baridimob" type="text" value="${loadCloudConfig().baridimob || ''}" placeholder="حساب بريدي موب / RIP" class="px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-brand-600" />
-                <input id="cfg-wise" type="text" value="${loadCloudConfig().wisePaysera || ''}" placeholder="بريد Wise أو Paysera" class="px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-brand-600" />
-                <input id="cfg-usdt" type="text" value="${loadCloudConfig().usdtWallet || ''}" placeholder="معرف Binance Pay أو محفظة USDT" class="px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-brand-600" />
-              </div>
-              <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition">حفظ بيانات الدفع</button>
-            </form>
+            <div class="pt-3 border-t border-slate-100 text-xs text-slate-600 flex items-center gap-2">
+              <i data-lucide="coins" class="w-4 h-4 text-amber-500 shrink-0"></i>
+              <span>طريقة الدفع المعتمدة في هذا التطبيق: <b>Pi Network (π) فقط</b> (تتم عبر <code class="text-[11px]">PI_API_KEY</code> في الخادم السحابي).</span>
+            </div>
           </div>
 
           <!-- Orders Table -->
@@ -2126,18 +2106,6 @@
       syncOrdersFromCloud();
     });
 
-    function savePaymentSettings(e) {
-      e.preventDefault();
-      const prev = loadCloudConfig();
-      saveCloudConfig({
-        ...prev,
-        baridimob: (document.getElementById('cfg-baridimob')?.value || '').trim(),
-        wisePaysera: (document.getElementById('cfg-wise')?.value || '').trim(),
-        usdtWallet: (document.getElementById('cfg-usdt')?.value || '').trim()
-      });
-      showToast('تم حفظ بيانات الدفع بنجاح');
-    }
-
     function openReviewModal(prefillService = '') {
       const defaultName = state.piUser?.username ? '@' + state.piUser.username : '';
       openModal(`
@@ -2211,7 +2179,7 @@
       win.classList.toggle('hidden');
       if (!botInitialized) {
         botInitialized = true;
-        appendBotMsg('bot', 'مرحباً بك في <b>منصة الخدمات الرقمية</b>! كيف يمكنني مساعدتك اليوم؟ يمكنك سؤالي عن أي خدمة، الأسعار، طرق الدفع، أو كتابة رقم طلبك (مثل <code>ORD-1021</code>) لتتبعه فوراً.');
+        appendBotMsg('bot', 'مرحباً بك في <b>منصة الخدمات الرقمية</b>! كيف يمكنني مساعدتك اليوم؟ يمكنك سؤالي عن أي خدمة، الأسعار، الدفع بـ Pi، أو كتابة رقم طلبك (مثل <code>ORD-1021</code>) لتتبعه فوراً.');
       }
       if (window.lucide) lucide.createIcons();
     }
@@ -2275,9 +2243,9 @@
         return;
       }
 
-      // 2. Payment Methods & Foreign Currencies
-      if (q.includes('دفع') || q.includes('pi') || q.includes('دولار') || q.includes('يورو') || q.includes('بريدي') || q.includes('usdt') || q.includes('wise')) {
-        appendBotMsg('bot', `نوفر عدة طرق دفع رقمية:<br>• <b>Pi Network (π)</b>: دفع فوري (1 π ≈ 250 دج)<br>• <b>Wise / Paysera</b>: باليورو والدولار<br>• <b>USDT / Binance Pay</b>: بالعملات المستقرة<br>• <b>بريدي موب / CCP</b>: داخل الجزائر بالدينار<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-3 py-1.5 rounded-lg bg-brand-600 text-white font-bold text-[11px]">اطلب واختر طريقة الدفع</button>`);
+      // 2. Payment Method (Pi Network Only)
+      if (q.includes('دفع') || q.includes('pi') || q.includes('باي') || q.includes('دولار') || q.includes('يورو') || q.includes('بريدي') || q.includes('usdt') || q.includes('wise')) {
+        appendBotMsg('bot', `الدفع داخل التطبيق يتم حصرياً وفورياً عبر <b>Pi Network (π)</b> (1 π ≈ 250 دج).<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold text-[11px]">اطلب وادفع بـ Pi</button>`);
         return;
       }
 
@@ -2327,7 +2295,7 @@
       }
 
       // Local smart fallback
-      appendBotMsg('bot', `يمكنني مساعدتك في:<br>1. معرفة أسعار الخدمات (اكتب اسم الخدمة مثل <b>سيرة ذاتية</b> أو <b>مذكرة</b>)<br>2. تتبع طلبك بكتابة رقمه (<b>ORD-...</b>)<br>3. معرفة طرق الدفع بالعملات الأجنبية وPi.<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-3 py-1.5 rounded-lg bg-brand-600 text-white font-bold text-[11px]">انتقل لنموذج الطلب</button>`);
+      appendBotMsg('bot', `يمكنني مساعدتك في:<br>1. معرفة أسعار الخدمات (اكتب اسم الخدمة مثل <b>سيرة ذاتية</b> أو <b>مذكرة</b>)<br>2. تتبع طلبك بكتابة رقمه (<b>ORD-...</b>)<br>3. معرفة تفاصيل الدفع الحصري بعملة Pi (π).<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-3 py-1.5 rounded-lg bg-brand-600 text-white font-bold text-[11px]">انتقل لنموذج الطلب</button>`);
     }
 
     // ====== Falling 01001 Binary Matrix Background ======
