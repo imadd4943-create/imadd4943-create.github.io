@@ -3905,6 +3905,8 @@ ${siteUrl}
       const lang = getLang();
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      const _bw = document.getElementById('bot-widget');
+      if (_bw) _bw.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
       const tDict = UI_I18N[lang] || {};
       document.title = lang === 'ar' ? 'منصة الخدمات الرقمية — Pi Network' : (tDict['منصة الخدمات الرقمية — Pi Network'] || document.title);
       const lbl = document.getElementById('lang-label');
@@ -4041,15 +4043,30 @@ ${siteUrl}
 
     // ====== Interactive Smart Support Bot ======
     let botInitialized = false;
+    function trText(txt) {
+      const lang = getLang();
+      if (lang === 'ar') return txt;
+      const dict = UI_I18N[lang] || {};
+      return translateSegment(txt, lang, dict) || dict[txt] || txt;
+    }
+
     function toggleBotWindow() {
       const win = document.getElementById('bot-window');
       if (!win) return;
       win.classList.toggle('hidden');
+      const lang = getLang();
+      const widget = document.getElementById('bot-widget');
+      if (widget) widget.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
       if (!botInitialized) {
         botInitialized = true;
-        appendBotMsg('bot', 'مرحباً بك في <b>منصة الخدمات الرقمية</b>! كيف يمكنني مساعدتك اليوم؟ يمكنك سؤالي عن أي خدمة، الأسعار، طرق الدفع، أو كتابة رقم طلبك (مثل <code>ORD-1021</code>) لتتبعه فوراً.');
+        const welcome = lang === 'fr'
+          ? 'Bienvenue sur la <b>Plateforme des Services Numériques</b> ! Posez vos questions sur nos services, nos tarifs en <b>Pi (π)</b>, ou saisissez votre numéro de commande (ex : <code>ORD-1021</code>).'
+          : lang === 'en'
+            ? 'Welcome to the <b>Digital Services Platform</b>! Ask about our services, pricing in <b>Pi (π)</b>, or enter your order code (e.g. <code>ORD-1021</code>) to track it.'
+            : 'مرحباً بك في <b>منصة الخدمات الرقمية</b>! كيف يمكنني مساعدتك اليوم؟ يمكنك سؤالي عن أي خدمة، الأسعار بـ <b>Pi (π)</b>، أو كتابة رقم طلبك (مثل <code>ORD-1021</code>) لتتبعه فوراً.';
+        appendBotMsg('bot', welcome);
       }
-      if (window.lucide) if (window.lucide) lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function appendBotMsg(sender, htmlText) {
@@ -4065,13 +4082,11 @@ ${siteUrl}
       wrap.appendChild(bubble);
       box.appendChild(wrap);
       box.scrollTop = box.scrollHeight;
-      if (typeof applyLanguage === 'function' && getLang() !== 'ar') applyLanguage();
-      if (typeof applyLanguage === 'function') applyLanguage();
     }
 
     function sendBotQuick(text) {
       const input = document.getElementById('bot-input');
-      if (input) input.value = text;
+      if (input) input.value = trText(text);
       submitBotForm({ preventDefault: () => {} });
     }
 
@@ -4083,6 +4098,7 @@ ${siteUrl}
       input.value = '';
       appendBotMsg('user', raw.replace(/</g, '&lt;'));
 
+      const lang = getLang();
       const q = raw.toLowerCase();
 
       // 1. Check Order Code (ORD-XXXX)
@@ -4106,28 +4122,51 @@ ${siteUrl}
           } catch (_) {}
         }
         if (found) {
-          appendBotMsg('bot', `تم العثور على الطلب <b>${found.id}</b>:<br>• الخدمة: ${found.serviceTitle}<br>• الحالة: <b class="text-brand-700">${found.status}</b><br>• التكلفة: ${formatDZD(found.price)}`);
+          const sTitle = trText(found.serviceTitle);
+          const sStatus = trText(found.status);
+          const msg = lang === 'fr'
+            ? `Commande trouvée <b>${found.id}</b> :<br>• Service : ${sTitle}<br>• Statut : <b class="text-brand-700">${sStatus}</b><br>• Coût : ${formatPi(found.price)}`
+            : lang === 'en'
+              ? `Order found <b>${found.id}</b>:<br>• Service: ${sTitle}<br>• Status: <b class="text-brand-700">${sStatus}</b><br>• Cost: ${formatPi(found.price)}`
+              : `تم العثور على الطلب <b>${found.id}</b>:<br>• الخدمة: ${found.serviceTitle}<br>• الحالة: <b class="text-brand-700">${found.status}</b><br>• التكلفة: ${formatPi(found.price)}`;
+          appendBotMsg('bot', msg);
         } else {
-          appendBotMsg('bot', `لم أجد طلباً بالرقم <b>${code}</b>. تأكد من كتابة الرقم بشكل صحيح.`);
+          const msg = lang === 'fr'
+            ? `Aucune commande trouvée pour <b>${code}</b>. Vérifiez le numéro.`
+            : lang === 'en'
+              ? `No order found for <b>${code}</b>. Please verify the code.`
+              : `لم أجد طلباً بالرقم <b>${code}</b>. تأكد من كتابة الرقم بشكل صحيح.`;
+          appendBotMsg('bot', msg);
         }
         return;
       }
 
-      // 2. Payment Methods & Foreign Currencies
-      if (q.includes('دفع') || q.includes('pi') || q.includes('باي') || q.includes('بريدي') || q.includes('ذهبية') || q.includes('بنكي') || q.includes('ccp')) {
-        appendBotMsg('bot', `هذا التطبيق يقبل الدفع بعملة <b>Pi Network (π) فقط</b> وجميع الأسعار معروضة بـ Pi.<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold text-[11px]">اطلب وادفع بـ Pi</button>`);
+      // 2. Payment Method (Pi Network Only)
+      if (q.includes('دفع') || q.includes('pi') || q.includes('باي') || q.includes('paiement') || q.includes('payment') || q.includes('pay') || q.includes('بريدي') || q.includes('ذهبية') || q.includes('بنكي') || q.includes('ccp')) {
+        const msg = lang === 'fr'
+          ? `Cette application accepte uniquement <b>Pi Network (π)</b> et tous les prix sont affichés en Pi.<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-amber-500 text-white font-bold text-[10px]">Commander & payer en Pi</button>`
+          : lang === 'en'
+            ? `This app accepts <b>Pi Network (π) only</b> and all prices are shown in Pi.<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-amber-500 text-white font-bold text-[10px]">Order & pay in Pi</button>`
+            : `هذا التطبيق يقبل الدفع بعملة <b>Pi Network (π) فقط</b> وجميع الأسعار معروضة بـ Pi.<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-amber-500 text-white font-bold text-[10px]">اطلب وادفع بـ Pi</button>`;
+        appendBotMsg('bot', msg);
         return;
       }
 
       // 3. Track order instructions
-      if (q.includes('تتبع') || q.includes('حالة') || q.includes('طلبي')) {
-        appendBotMsg('bot', `لتتبع طلبك، اكتب رقم الطلب هنا مباشرة (مثال: <b>ORD-1021</b>)، أو افتح صفحة <button onclick="toggleBotWindow(); navigate('my-orders');" class="underline font-bold text-brand-700">طلباتي</button> وابحث برقم الطلب أو رقم هاتفك.`);
+      if (q.includes('تتبع') || q.includes('حالة') || q.includes('طلبي') || q.includes('suivi') || q.includes('suivre') || q.includes('track') || q.includes('status')) {
+        const msg = lang === 'fr'
+          ? `Pour suivre votre commande, saisissez son numéro ici (ex : <b>ORD-1021</b>), ou ouvrez <button onclick="toggleBotWindow(); navigate('my-orders');" class="underline font-bold text-brand-700">Mes commandes</button>.`
+          : lang === 'en'
+            ? `To track your order, enter its code here (e.g. <b>ORD-1021</b>), or open <button onclick="toggleBotWindow(); navigate('my-orders');" class="underline font-bold text-brand-700">My Orders</button>.`
+            : `لتتبع طلبك، اكتب رقم الطلب هنا مباشرة (مثال: <b>ORD-1021</b>)، أو افتح صفحة <button onclick="toggleBotWindow(); navigate('my-orders');" class="underline font-bold text-brand-700">طلباتي</button> وابحث برقم الطلب أو رقم هاتفك.`;
+        appendBotMsg('bot', msg);
         return;
       }
 
       // 4. Match a specific Service from SERVICES
       const matchedSvc = SERVICES.find(s =>
         q.includes(s.title.toLowerCase()) ||
+        trText(s.title).toLowerCase().split(' ').some(w => w.length > 3 && q.includes(w)) ||
         s.title.toLowerCase().split(' ').some(w => w.length > 2 && q.includes(w)) ||
         (q.includes('cv') && s.id === 'cv-design') ||
         (q.includes('سيرة') && s.id === 'cv-design') ||
@@ -4136,14 +4175,26 @@ ${siteUrl}
         (q.includes('ترجمة') && s.desc.includes('ترجمة'))
       );
       if (matchedSvc) {
-        appendBotMsg('bot', `<b>${matchedSvc.title}</b><br>${matchedSvc.desc}<br>• السعر الأساسي: <b>${formatDZD(matchedSvc.basePrice)}</b> <br>• المدة المتوقعة: <b>${matchedSvc.days} يوم</b><br><button onclick="toggleBotWindow(); navigate('order', '${matchedSvc.id}');" class="mt-1.5 px-3 py-1.5 rounded-lg bg-brand-600 text-white font-bold text-[11px]">اطلب هذه الخدمة الآن</button>`);
+        const sTitle = trText(matchedSvc.title);
+        const sDesc = trText(matchedSvc.desc);
+        const msg = lang === 'fr'
+          ? `<b>${sTitle}</b><br>${sDesc}<br>• Prix de base : <b>${formatPi(matchedSvc.basePrice)}</b><br>• Délai estimé : <b>${matchedSvc.days} j</b><br><button onclick="toggleBotWindow(); navigate('order', '${matchedSvc.id}');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-[10px]">Commander maintenant</button>`
+          : lang === 'en'
+            ? `<b>${sTitle}</b><br>${sDesc}<br>• Base price: <b>${formatPi(matchedSvc.basePrice)}</b><br>• Estimated time: <b>${matchedSvc.days} day(s)</b><br><button onclick="toggleBotWindow(); navigate('order', '${matchedSvc.id}');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-[10px]">Order now</button>`
+            : `<b>${matchedSvc.title}</b><br>${matchedSvc.desc}<br>• السعر الأساسي: <b>${formatPi(matchedSvc.basePrice)}</b><br>• المدة المتوقعة: <b>${matchedSvc.days} يوم</b><br><button onclick="toggleBotWindow(); navigate('order', '${matchedSvc.id}');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-[10px]">اطلب هذه الخدمة الآن</button>`;
+        appendBotMsg('bot', msg);
         return;
       }
 
       // 5. General Services / Pricing overview
-      if (q.includes('سعر') || q.includes('اسعار') || q.includes('أسعار') || q.includes('خدم') || q.includes('باقات')) {
-        const list = SERVICES.slice(0, 4).map(s => `• ${s.title}: <b>${formatDZD(s.basePrice)}</b>`).join('<br>');
-        appendBotMsg('bot', `هذه أبرز خدماتنا والأسعار الأساسية:<br>${list}<br><button onclick="toggleBotWindow(); navigate('services');" class="mt-1.5 px-3 py-1.5 rounded-lg bg-brand-600 text-white font-bold text-[11px]">عرض جميع الخدمات</button>`);
+      if (q.includes('سعر') || q.includes('اسعار') || q.includes('أسعار') || q.includes('خدم') || q.includes('باقات') || q.includes('prix') || q.includes('tarif') || q.includes('service') || q.includes('price')) {
+        const list = SERVICES.slice(0, 4).map(s => `• ${trText(s.title)}: <b>${formatPi(s.basePrice)}</b>`).join('<br>');
+        const msg = lang === 'fr'
+          ? `Principaux services et tarifs en Pi :<br>${list}<br><button onclick="toggleBotWindow(); navigate('services');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-[10px]">Voir tous les services</button>`
+          : lang === 'en'
+            ? `Top services and base prices in Pi:<br>${list}<br><button onclick="toggleBotWindow(); navigate('services');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-[10px]">View all services</button>`
+            : `هذه أبرز خدماتنا والأسعار الأساسية:<br>${list}<br><button onclick="toggleBotWindow(); navigate('services');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-[10px]">عرض جميع الخدمات</button>`;
+        appendBotMsg('bot', msg);
         return;
       }
 
@@ -4153,21 +4204,26 @@ ${siteUrl}
           const res = await fetch(getWorkerUrl() + '/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: raw })
+            body: JSON.stringify({ message: raw, lang })
           });
           const data = await res.json().catch(() => ({}));
           if (data && data.reply) {
             const safeReply = String(data.reply).replace(/</g, '&lt;').replace(/\n/g, '<br>');
-            appendBotMsg('bot', `${safeReply}<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-3 py-1.5 rounded-lg bg-brand-600 text-white font-bold text-[11px]">اطلب خدمة الآن</button>`);
+            const btnLabel = lang === 'fr' ? 'Commander' : (lang === 'en' ? 'Order now' : 'اطلب خدمة الآن');
+            appendBotMsg('bot', `${safeReply}<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-[10px]">${btnLabel}</button>`);
             return;
           }
         } catch (_) {}
       }
 
       // Local smart fallback
-      appendBotMsg('bot', `يمكنني مساعدتك في:<br>1. معرفة أسعار الخدمات (اكتب اسم الخدمة مثل <b>سيرة ذاتية</b> أو <b>مذكرة</b>)<br>2. تتبع طلبك بكتابة رقمه (<b>ORD-...</b>)<br>3. معرفة تفاصيل الدفع الحصري بعملة Pi (π).<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-3 py-1.5 rounded-lg bg-brand-600 text-white font-bold text-[11px]">انتقل لنموذج الطلب</button>`);
+      const fallback = lang === 'fr'
+        ? `Je peux vous aider à :<br>1. Connaître les tarifs en <b>Pi (π)</b> (tapez ex : <b>CV</b> ou <b>service</b>)<br>2. Suivre une commande (<b>ORD-...</b>)<br>3. Vérifier le paiement exclusif en <b>Pi (π)</b>.<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-[10px]">Aller à la commande</button>`
+        : lang === 'en'
+          ? `I can help you with:<br>1. Service prices in <b>Pi (π)</b> (type e.g. <b>CV</b> or <b>price</b>)<br>2. Tracking your order (<b>ORD-...</b>)<br>3. Exclusive <b>Pi (π)</b> payment details.<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-[10px]">Go to order form</button>`
+          : `يمكنني مساعدتك في:<br>1. معرفة أسعار الخدمات (اكتب اسم الخدمة مثل <b>سيرة ذاتية</b> أو <b>مذكرة</b>)<br>2. تتبع طلبك بكتابة رقمه (<b>ORD-...</b>)<br>3. معرفة تفاصيل الدفع الحصري بعملة Pi (π).<br><button onclick="toggleBotWindow(); navigate('order');" class="mt-1.5 px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold text-[10px]">انتقل لنموذج الطلب</button>`;
+      appendBotMsg('bot', fallback);
     }
-
 
     // ====== Draggable Floating Bot FAB ======
     (function initDraggableBot() {
