@@ -39,6 +39,7 @@
     };
   </script>
   <style>
+    html, body { max-width: 100%; overflow-x: clip; }
     body {
       font-family: 'Cairo', 'Inter', sans-serif;
       transition: background-color 0.2s ease, color 0.2s ease;
@@ -358,34 +359,6 @@
             <div class="qm-sep w-6 h-px my-0.5"></div>
             <button data-qm-nav="admin" onclick="closeBrandMenu(); navigate('admin');" title="لوحة الإدارة" aria-label="لوحة الإدارة" class="qm-btn qm-admin-btn w-10 h-10 rounded-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all">
               <i data-lucide="layout-dashboard" class="w-[18px] h-[18px]"></i>
-            </button>
-          </div>
-              </div>
-              <i data-lucide="home" class="w-4 h-4 text-brand-600 shrink-0"></i>
-            </button>
-            <button onclick="closeBrandMenu(); navigate('order');" class="w-full text-right px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-brand-50 hover:text-brand-800 transition flex items-center gap-2">
-              <i data-lucide="plus-circle" class="w-4 h-4 text-brand-600"></i>
-              <span>اطلب خدمة الآن</span>
-            </button>
-            <button onclick="closeBrandMenu(); navigate('my-orders');" class="w-full text-right px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-brand-50 hover:text-brand-800 transition flex items-center gap-2">
-              <i data-lucide="package" class="w-4 h-4 text-brand-600"></i>
-              <span>طلباتي (حساب Pi)</span>
-            </button>
-            <button onclick="closeBrandMenu(); navigate('services');" class="w-full text-right px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-brand-50 hover:text-brand-800 transition flex items-center gap-2">
-              <i data-lucide="search" class="w-4 h-4 text-brand-600"></i>
-              <span>دليل الخدمات والأسعار</span>
-            </button>
-            <button onclick="closeBrandMenu(); navigate('about');" class="w-full text-right px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-brand-50 hover:text-brand-800 transition flex items-center gap-2">
-              <i data-lucide="info" class="w-4 h-4 text-brand-600"></i>
-              <span>كيف نعمل</span>
-            </button>
-            <button onclick="closeBrandMenu(); navigate('faq');" class="w-full text-right px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-brand-50 hover:text-brand-800 transition flex items-center gap-2">
-              <i data-lucide="help-circle" class="w-4 h-4 text-brand-600"></i>
-              <span>الأسئلة الشائعة</span>
-            </button>
-            <button onclick="closeBrandMenu(); navigate('contact');" class="w-full text-right px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-brand-50 hover:text-brand-800 transition flex items-center gap-2">
-              <i data-lucide="mail" class="w-4 h-4 text-brand-600"></i>
-              <span>تواصل معنا</span>
             </button>
           </div>
         </div>
