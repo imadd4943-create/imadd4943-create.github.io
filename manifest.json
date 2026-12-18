@@ -1,8 +1,8 @@
 {
-  "name": "Khadamat 3.0 — المنصة الوطنية للخدمات الرقمية",
+  "name": "Khadamat 3.0 — منصة الخدمات الرقمية",
   "short_name": "Khadamat 3.0",
-  "description": "منصة Khadamat 3.0 الوطنية لإنجاز الخدمات الرقمية والإدارية والجامعية والتجارية في الجزائر.",
-  "start_url": "/",
+  "description": "منصة Khadamat 3.0 الرقمية لإنجاز الخدمات الإدارية والجامعية والتجارية.",
+  "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0f172a",
