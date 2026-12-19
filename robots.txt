@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://khadamat-pi.pro-web3.workers.dev/sitemap.xml
